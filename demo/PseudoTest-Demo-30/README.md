@@ -23,6 +23,21 @@ should not be presented as defects found in an unrelated production project.
 The `test_subtotal_cents_weak` case calls through `_receipt_subtotal()` to show
 that a test can be relevant to a function without calling it directly.
 
+## Run with uv
+
+Run these commands from the demo project root, not from the parent `demo/`
+directory. The demo is a separate uv project. Add pytest as a development
+dependency, then run the test suite:
+
+```bash
+cd /path/to/PseudoTest-AI/demo/PseudoTest-Demo-30
+uv add --dev pytest
+uv run python -m pytest tests/ -q
+```
+
+This should report **30 passed**. The `pseudotest` command must be run from the
+Python environment where PseudoTest AI is installed, as shown below.
+
 ## Run on a Mac where PseudoTest AI is already installed
 
 Unzip this archive **outside** the PseudoTest AI tool source folder, then:
