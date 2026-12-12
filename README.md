@@ -1,4 +1,4 @@
-# PseudoTest AI — Phases 1 and 2
+# PseudoTest AI
 
 A Python CLI that detects **pseudo-tested function candidates** using two
 function-body replacements and **hybrid static/dynamic selection** of relevant
@@ -6,6 +6,41 @@ pytest test cases. Phase 1 runs entirely locally: **no Nemotron/API calls** and
 **no generated tests**. The separately invoked Phase 2 sends only selected
 source/test context to Nemotron and validates generated tests on the original
 and both mutants.
+
+## One-minute demo
+
+A passing test can still miss broken behavior. The included calculator fixture
+has a `discount()` test that only checks whether the price stays nonnegative.
+PseudoTest AI replaces the function body with `return 0.0` and `return 1.0`
+in separate runs. The weak test passes on both replacements.
+
+| Assertion for a $100 input | `return 0.0` | `return 1.0` | Classification |
+| --- | --- | --- | --- |
+| `assert discount(100) >= 0` | Survived | Survived | `PSEUDO_TESTED_CANDIDATE` |
+| `assert discount(100) == 90` | Caught | Caught | `DETECTED` |
+
+Try it locally with `uv`. The demo uses a temporary copy of the sample
+project and requires no API key. From the repository root, run:
+
+```bash
+project_dir="$PWD"
+demo_dir="$(mktemp -d)"
+cp -R examples/sample_repo "$demo_dir/sample_repo"
+cd "$demo_dir/sample_repo"
+uv run --project "$project_dir" --locked pseudotest analyze \
+  --target src/calculator.py --test-cmd "python -m pytest tests/ -q" \
+  --output "$demo_dir/before"
+```
+
+In the copied `tests/test_calculator.py`, change the `test_discount` assertion
+to `assert discount(100) == 90`. Run the same command with
+`--output "$demo_dir/after"`. All three baseline tests pass in both runs.
+The CLI reports one pseudo-tested candidate before the change and zero after it.
+The two `results/analysis.json` files show the verdict for each replacement.
+
+Phase 2 uses NVIDIA Nemotron to propose tests and checks them against both
+the original code and the mutants. This demo strengthens the assertion manually
+so the before-and-after result can be reproduced locally.
 
 ## Installation
 
@@ -68,16 +103,6 @@ The JSON includes the original target SHA256, test-file SHA256 values (under
 `tests/`), function locations, dynamic and static pytest node IDs, selected
 node IDs, observed return type, mutant results and per-mutant timing. It is
 suitable as input for a separately invoked improvement phase.
-
-### Try the included example
-
-```bash
-cd /path/to/PseudoTest-AI/examples/sample_repo
-pseudotest analyze --target src/calculator.py --test-cmd "python -m pytest tests/ -q"
-```
-
-Expected categories include `discount` as a pseudo-tested candidate, `add`
-and `total` as detected by their tests, and `unused` as not covered.
 
 ## Phase 2: Improve with Nemotron (separate command)
 
